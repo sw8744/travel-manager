@@ -49,32 +49,14 @@ public class MainConsole {
                 System.out.print("비밀번호 : ");
                 String passwordText = scan.nextLine();
 
-                if ((choice.equals("2") && name.isEmpty()) || id.isEmpty() || passwordText.isEmpty()) {
-                    System.out.println("필수 항목을 모두 입력하세요.");
-                    continue;
-                }
-
-
-                if (choice.equals("2")) {
-                    String regex = "^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{8,20}$";
-
-                    if (!passwordText.matches(regex)) {
-                        System.out.println("비밀번호는 8~20자여야 합니다.");
-                        System.out.println("영문, 숫자, 특수문자를 각각 하나 이상 포함해야 합니다.");
-                        continue;
-                    }
-                }
-
-
                 try {
-                    int password = passwordText.hashCode();
                     if (choice.equals("2")) {
-                        userManager.register(new User(name, id, password));
+                        userManager.register(name, id, passwordText);
                         System.out.println("회원가입이 완료되었습니다. 로그인하세요.");
                         continue;
                     }
 
-                    User user = userManager.login(id, password);
+                    User user = userManager.login(id, passwordText);
                     int userId = db.getUserNumber(user.getId());
                     List<Trip> trips = tripStore.loadTrips(userId);
                     System.out.println(user.getName() + "님, 환영합니다.");
@@ -87,7 +69,7 @@ public class MainConsole {
                     System.out.println("이미 사용 중인 아이디입니다.");
                 } catch (UserNotFoundException | PasswordDoesNotMatchException e) {
                     System.out.println("로그인에 실패했습니다. 아이디와 비밀번호를 확인하세요.");
-                } catch (IllegalStateException e) {
+                } catch (IllegalArgumentException | IllegalStateException e) {
                     System.out.println(e.getMessage());
                 }
             }

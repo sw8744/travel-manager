@@ -3,6 +3,10 @@ package kr.ac.konkuk;
 import kr.ac.konkuk.Exceptions.UserAlreadyExistsExeption;
 import kr.ac.konkuk.Exceptions.UserNotFoundException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URISyntaxException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
@@ -24,21 +28,42 @@ public class Database {
         return conn;
     }
 
-    private static Path databasePath() {
+    private static Path databasePath() throws SQLException {
         String configured = System.getProperty("travel.db.path");
         if (configured != null && !configured.isBlank()) {
             return Path.of(configured).toAbsolutePath().normalize();
         }
-        Path found = findDatabase(Path.of("").toAbsolutePath());
-        if (found != null) return found;
         try {
             Path classes = Path.of(Database.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (Files.isRegularFile(classes) && classes.getFileName().toString().endsWith(".jar")) {
+                return packagedDatabase(classes.getParent());
+            }
+            Path found = findDatabase(Path.of("").toAbsolutePath());
+            if (found != null) return found;
             found = findDatabase(classes);
             if (found != null) return found;
-        } catch (Exception ignored) {
+        } catch (URISyntaxException | SecurityException ignored) {
             // 실행 위치와 클래스 위치 모두에서 찾지 못하면 기본 경로를 안내한다.
         }
         return Path.of("src/data.db").toAbsolutePath();
+    }
+
+    private static Path packagedDatabase(Path directory) throws SQLException {
+        Path path = directory.resolve("data.db");
+        if (Files.isRegularFile(path)) return path;
+        try (InputStream input = Database.class.getResourceAsStream("/default-data.db")) {
+            if (input == null) {
+                throw new SQLException("JAR에 기본 DB가 포함되어 있지 않습니다.");
+            }
+            Files.copy(input, path);
+        } catch (FileAlreadyExistsException e) {
+            if (!Files.isRegularFile(path)) {
+                throw new SQLException("DB 경로가 파일이 아닙니다: " + path, e);
+            }
+        } catch (IOException e) {
+            throw new SQLException("기본 DB를 만들 수 없습니다: " + path + " (" + e.getMessage() + ")", e);
+        }
+        return path;
     }
 
     private static Path findDatabase(Path directory) {
