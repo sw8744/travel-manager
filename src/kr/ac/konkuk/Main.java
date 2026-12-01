@@ -1,35 +1,67 @@
+
 package kr.ac.konkuk;
 
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import java.awt.Dimension;
-import java.time.LocalDate;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.sql.SQLException;
+import java.util.List;
 
 public class Main extends JFrame {
+
+    private TripListPanel tripPanel;
+
     private Main() {
         super("여행 관리 프로그램");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setContentPane(new AuthPanel(new UserManager(), this::showPreview));
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+
+        setContentPane(new AuthPanel(
+                new UserManager(), this::showTrips));
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (tripPanel == null || tripPanel.saveTrips()) {
+                    dispose();
+                }
+            }
+        });
+
         pack();
         setLocationRelativeTo(null);
     }
 
-    private void showPreview(User user) {
-        int userId;
+    private void showTrips(User user) {
         try {
-            userId = new Database().getUserNumber(user.getId());
-        } catch (IllegalStateException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "여행 관리", JOptionPane.ERROR_MESSAGE);
-            return;
+            Database db = new Database();
+            TripStore store = new TripStore();
+            store.initialize();
+
+            int userId = db.getUserNumber(user.getId());
+
+            List<Trip> trips = store.loadTrips(userId);
+
+            TravelCautionManager manager =
+                    new TravelCautionManager();
+
+            tripPanel = new TripListPanel(
+                    userId, trips, manager, store);
+
+            setTitle("여행 관리 프로그램");
+            setContentPane(tripPanel);
+
+            setMinimumSize(new Dimension(960, 640));
+            pack();
+            setLocationRelativeTo(null);
+            revalidate();
+            repaint();
+
+        } catch (SQLException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(
+                    this, e.getMessage(),
+                    "여행 관리", JOptionPane.ERROR_MESSAGE);
         }
-        LocalDate today = LocalDate.now();
-        Trip preview = new Trip(1, userId, 0, today, today.plusDays(3));
-        setTitle("여행 상세 미리보기 · 변경사항은 저장되지 않습니다");
-        setContentPane(new TripDetailPanel(preview));
-        pack();
-        setMinimumSize(new Dimension(760, 440));
-        setLocationRelativeTo(null);
     }
 
     public static void main(String[] args) {
@@ -45,7 +77,9 @@ public class Main extends JFrame {
                 new Database().initialize();
                 new Main().setVisible(true);
             } catch (IllegalStateException e) {
-                JOptionPane.showMessageDialog(null, e.getMessage(), "여행 관리", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        null, e.getMessage(),
+                        "여행 관리", JOptionPane.ERROR_MESSAGE);
             }
         });
     }
