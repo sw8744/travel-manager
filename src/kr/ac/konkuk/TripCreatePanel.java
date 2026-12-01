@@ -4,6 +4,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.*;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -12,6 +14,11 @@ import java.util.ArrayList;
 public class TripCreatePanel extends JPanel {
     private final TripListPanel parent;
     private final TravelCautionManager manager;
+    private final WorldMapPanel worldMap;
+    private final DefaultListModel<String> countryModel = new DefaultListModel<>();
+    private final JList<String> countryList = new JList<>(countryModel);
+    private List<Country> countries = new ArrayList<>();
+    private boolean updatingCountries = false;
     private final JTextField searchField = new JTextField(15);
     private final JTextField startField = new JTextField(12);
     private final JTextField endField = new JTextField(12);
@@ -30,9 +37,17 @@ public class TripCreatePanel extends JPanel {
     public TripCreatePanel(TripListPanel parent, TravelCautionManager manager) {
         this.parent = parent;
         this.manager = manager;
+        this.worldMap = new WorldMapPanel(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                searchField.setText("");
+                refreshCountries();
+            }
+        });
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         initLayout();
+        refreshCountries();
     }
 
     private void initLayout() {
@@ -47,18 +62,53 @@ public class TripCreatePanel extends JPanel {
     }
 
     private void initNorthPanel() {
-        JPanel north = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        north.add(new JLabel("여행지 검색"));
-        north.add(searchField);
-        north.add(searchButton);
-        north.add(resultLabel);
-        add(north, BorderLayout.NORTH);
+        add(worldMap, BorderLayout.NORTH);
     }
 
     private void initCenterTable() {
+        JPanel center = new JPanel(new BorderLayout(8, 8));
+        JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        search.add(new JLabel("도시 검색"));
+        search.add(searchField);
+        search.add(searchButton);
+        search.add(resultLabel);
+        center.add(search, BorderLayout.NORTH);
+
+        JPanel countryPanel = new JPanel(new BorderLayout(0, 4));
+        countryPanel.add(new JLabel("국가 선택"), BorderLayout.NORTH);
+        countryList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        countryList.setFixedCellHeight(26);
+        countryList.addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                if (!e.getValueIsAdjusting() && !updatingCountries) searchCities();
+            }
+        });
+        JScrollPane countryScroll = new JScrollPane(countryList);
+        countryScroll.setPreferredSize(new Dimension(190, 150));
+        countryPanel.add(countryScroll, BorderLayout.CENTER);
+        center.add(countryPanel, BorderLayout.WEST);
+
+        JPanel cityPanel = new JPanel(new BorderLayout(0, 4));
+        cityPanel.add(new JLabel("도시 선택"), BorderLayout.NORTH);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(24);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        cityPanel.add(new JScrollPane(table), BorderLayout.CENTER);
+        center.add(cityPanel, BorderLayout.CENTER);
+        add(center, BorderLayout.CENTER);
+    }
+
+    // 대륙 변경 시 해당 대륙의 국가 목록부터 다시 채운다.
+    private void refreshCountries() {
+        countries = manager.getCountriesByContinent(worldMap.getSelectedContinent());
+        updatingCountries = true;
+        countryModel.clear();
+        countryModel.addElement("전체 국가");
+        for (Country country : countries) countryModel.addElement(country.getName());
+        countryList.setSelectedIndex(0);
+        countryList.ensureIndexIsVisible(0);
+        updatingCountries = false;
+        searchCities();
     }
 
     private void initSouthPanel() {
@@ -80,11 +130,16 @@ public class TripCreatePanel extends JPanel {
         searchField.setText("");
         startField.setText("");
         endField.setText("");
-        searchCities();
+        worldMap.setSelectedContinent("전체");
+        refreshCountries();
     }
 
     private void searchCities() {
-        results = manager.searchCities(searchField.getText().trim());
+        int index = countryList.getSelectedIndex();
+        int countryId = -1;
+        if (index > 0) countryId = countries.get(index - 1).getId();
+        results = manager.searchCities(searchField.getText().trim(),
+                worldMap.getSelectedContinent(), countryId);
         model.setRowCount(0);
         for (City city : results) {
             model.addRow(new Object[]{city.getId(), manager.getCountryName(city.getId()), city.getName()});
