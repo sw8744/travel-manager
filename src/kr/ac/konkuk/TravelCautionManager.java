@@ -127,6 +127,15 @@ public class TravelCautionManager {
         return country == null ? "미확인" : country.getName();
     }
 
+    // GUI에서 유의사항을 항목별로 표시하기 위한 조회 메서드.
+    public Map<String, String> getCautionSections(int cityId) {
+        City city = cities.get(cityId);
+        if (city == null) return Collections.emptyMap();
+        Country country = countries.get(city.getCountryId());
+        if (country == null) return Collections.emptyMap();
+        return country.getCautionSections(city);
+    }
+
     public String getCautionText(int cityId) {
         City city = cities.get(cityId);
         if (city == null) return "해당 도시가 없습니다.\n";
