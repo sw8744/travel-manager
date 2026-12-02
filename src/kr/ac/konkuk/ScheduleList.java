@@ -3,7 +3,6 @@ package kr.ac.konkuk;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Objects;
 
 public class ScheduleList {
@@ -60,18 +59,17 @@ public class ScheduleList {
     }
 
     public void sortByDate() {
-        scheduleList.sort(new ScheduleDateComparator());
-    }
-
-    private static class ScheduleDateComparator implements Comparator<Schedule> {
-        @Override
-        public int compare(Schedule first, Schedule second) {
-            LocalDate firstDate = first.getStartDate();
-            LocalDate secondDate = second.getStartDate();
-            if (firstDate == null && secondDate == null) return 0;
-            if (firstDate == null) return 1;
-            if (secondDate == null) return -1;
-            return firstDate.compareTo(secondDate);
+        for (int last = scheduleList.size() - 1; last > 0; last--) {
+            for (int i = 0; i < last; i++) {
+                Schedule first = scheduleList.get(i);
+                Schedule second = scheduleList.get(i + 1);
+                LocalDate firstDate = first.getStartDate();
+                LocalDate secondDate = second.getStartDate();
+                if (secondDate != null && (firstDate == null || firstDate.compareTo(secondDate) > 0)) {
+                    scheduleList.set(i, second);
+                    scheduleList.set(i + 1, first);
+                }
+            }
         }
     }
 }

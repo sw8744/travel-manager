@@ -3,7 +3,6 @@ package kr.ac.konkuk;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Objects;
 
 public class TodoList {
@@ -72,18 +71,17 @@ public class TodoList {
     }
 
     public void sortByDate() {
-        todoList.sort(new TodoDateComparator());
-    }
-
-    private static class TodoDateComparator implements Comparator<Todo> {
-        @Override
-        public int compare(Todo first, Todo second) {
-            LocalDate firstDate = first.getStartDate();
-            LocalDate secondDate = second.getStartDate();
-            if (firstDate == null && secondDate == null) return 0;
-            if (firstDate == null) return 1;
-            if (secondDate == null) return -1;
-            return firstDate.compareTo(secondDate);
+        for (int last = todoList.size() - 1; last > 0; last--) {
+            for (int i = 0; i < last; i++) {
+                Todo first = todoList.get(i);
+                Todo second = todoList.get(i + 1);
+                LocalDate firstDate = first.getStartDate();
+                LocalDate secondDate = second.getStartDate();
+                if (secondDate != null && (firstDate == null || firstDate.compareTo(secondDate) > 0)) {
+                    todoList.set(i, second);
+                    todoList.set(i + 1, first);
+                }
+            }
         }
     }
 }

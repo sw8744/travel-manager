@@ -3,7 +3,6 @@ package kr.ac.konkuk;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Objects;
 
 public class HotelList {
@@ -54,18 +53,17 @@ public class HotelList {
     }
 
     public void sortByDate() {
-        hotelList.sort(new HotelDateComparator());
-    }
-
-    private static class HotelDateComparator implements Comparator<Hotel> {
-        @Override
-        public int compare(Hotel first, Hotel second) {
-            LocalDate firstDate = first.getCheckInDate();
-            LocalDate secondDate = second.getCheckInDate();
-            if (firstDate == null && secondDate == null) return 0;
-            if (firstDate == null) return 1;
-            if (secondDate == null) return -1;
-            return firstDate.compareTo(secondDate);
+        for (int last = hotelList.size() - 1; last > 0; last--) {
+            for (int i = 0; i < last; i++) {
+                Hotel first = hotelList.get(i);
+                Hotel second = hotelList.get(i + 1);
+                LocalDate firstDate = first.getCheckInDate();
+                LocalDate secondDate = second.getCheckInDate();
+                if (secondDate != null && (firstDate == null || firstDate.compareTo(secondDate) > 0)) {
+                    hotelList.set(i, second);
+                    hotelList.set(i + 1, first);
+                }
+            }
         }
     }
 }
