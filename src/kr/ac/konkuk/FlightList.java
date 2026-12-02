@@ -3,7 +3,6 @@ package kr.ac.konkuk;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Objects;
 import java.time.LocalDate;
 
@@ -54,18 +53,18 @@ public class FlightList {
     }
 
     public void sortByDate() {
-        flightList.sort(new FlightDateComparator());
-    }
-
-    private static class FlightDateComparator implements Comparator<Flight> {
-        @Override
-        public int compare(Flight first, Flight second) {
-            ZonedDateTime firstTime = first.getDepartureTime();
-            ZonedDateTime secondTime = second.getDepartureTime();
-            if (firstTime == null && secondTime == null) return 0;
-            if (firstTime == null) return 1;
-            if (secondTime == null) return -1;
-            return firstTime.toInstant().compareTo(secondTime.toInstant());
+        for (int last = flightList.size() - 1; last > 0; last--) {
+            for (int i = 0; i < last; i++) {
+                Flight first = flightList.get(i);
+                Flight second = flightList.get(i + 1);
+                ZonedDateTime firstTime = first.getDepartureTime();
+                ZonedDateTime secondTime = second.getDepartureTime();
+                if (secondTime != null
+                        && (firstTime == null || firstTime.toInstant().compareTo(secondTime.toInstant()) > 0)) {
+                    flightList.set(i, second);
+                    flightList.set(i + 1, first);
+                }
+            }
         }
     }
 }
